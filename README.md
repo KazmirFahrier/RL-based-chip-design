@@ -18,7 +18,7 @@ configuration?
 | Surrogate backend | working; synthetic, development only |
 | Real flow: OpenROAD-flow-scripts in Docker | **working**: gcd/sky130hd runs end to end through the backend |
 | Run logger and go/no-go analysis | working |
-| Ibex/sky130hd data | default run plus 4 random runs on PACE ICE, 2 on the Mac; larger batch pending |
+| Ibex/sky130hd data | 101 runs on PACE ICE, analysed below |
 | RL agent on the real flow | not started (needs the run log first) |
 
 No research result exists yet. Surrogate numbers are a plumbing check.
@@ -98,31 +98,54 @@ Stage minutes for the default flow:
 Detailed routing is 78% of the run on the cluster and 79% on the Mac.
 Everything observable before it costs 3.6 minutes on the cluster.
 
-Random-knob runs completed on the cluster (first batch, 2026-11-27):
+### 101 runs on the cluster (2026-11-27/28)
 
-| Utilization | Other changes | Detour (worst 1%) | Route min | Cost |
-|---|---|---|---|---|
-| 50 (default) | none | 1.25 | 14.6 | 1.339 |
-| 60 | density add-on 0.15, CTS 40/200 | 1.40 | 48.1 | 1.351 |
-| 40 | CTS 20/100 | 1.21 | 11.3 | 1.417 |
-| 40 | CTS 10/50 | 1.18 | 9.7 | 1.921 |
-| 40 | aspect 1.5, timing-driven off, CTS 10/100 | 1.32 | 15.4 | 2.521 |
+One default run and 100 random-knob runs, 8 cores each, with a 30-minute
+limit per stage (4 earlier runs had a 60-minute limit). Full output:
+`results/ice_analysis.txt`; raw logs: `logs/ibex_ice_*.jsonl`.
 
-What this does and does not say (5 runs, one design):
+| Question | Answer on this log |
+|---|---|
+| Runs that finished | 34 of 101; the other 67 all hit the limit in detailed routing |
+| Share of compute in detailed routing + finish | 84% |
+| Share of compute spent on runs that failed | 76% (2,352 of 3,085 minutes) |
+| Runs better than the default (cost 1.339) | 9; best 1.146 |
+| Rank correlation, pre-route proxy vs final cost (34 finished runs) | 0.87 after placement, 0.93 after global routing |
+| Global-route detour as a predictor of failure (AUC) | 0.975 |
+| Abort every run with detour above 1.49 | 50 runs aborted, all 50 would have failed; 49% of compute saved; no better-than-default run lost |
 
-- Global-route detour ranks detailed-routing time perfectly across these five
-  runs. That is the signal an abort decision needs, but five points is an
-  anecdote, not a result.
-- No random configuration beat the default. The default is a strong baseline
-  on this design, and lower utilization buys nothing because the cost is
-  dominated by the timing penalty.
-- 8 further runs hit the 60-minute stage limit and were lost to a crash in
-  the timeout handling (fixed; timeouts are now logged as failed runs and
-  their processes are killed). So about two thirds of random configurations
-  did not finish detailed routing in an hour.
-- On the Mac, one random run failed after 180 minutes of routing and one
-  finished in 105 minutes at cost 2.40; those timings are inflated by
-  emulation and by other containers sharing the CPU.
+Both premises hold on this design: the last stage dominates the cost, and
+what is visible before it predicts the outcome.
+
+**The catch.** Most of that predictability comes from two knobs that are
+fixed before the flow starts:
+
+| Setting | Finished |
+|---|---|
+| Routability-driven placement off | 0 of 49 |
+| Routability-driven placement on | 33 of 51 |
+| on, utilization 40 / 45 / 50 | 32 of 36 |
+| on, utilization 55 / 60 | 1 of 15 |
+
+- With routability on, detour still predicts failure (AUC 0.91; a threshold
+  of 1.36 aborts 21 runs, 16 of them doomed, and saves 45% of compute without
+  losing a better-than-default run).
+- Inside the safe region (routability on, utilization at most 50) only 4 of
+  36 runs fail and detour is a weak predictor (AUC 0.66). There is little
+  left for an abort policy to save.
+- So on Ibex a tuner that knows two static rules gets most of the benefit.
+  That is the transfer baseline again. An adaptive agent has to earn its keep
+  where those rules are not known in advance: a new design, a new clock
+  target or a new platform, where the safe region sits somewhere else.
+  Whether it does move between designs is the next thing to measure.
+
+Caveats: one design, one platform; "failed" means "not routed within 30
+minutes", and one earlier 60%-utilization run did finish in 48; thresholds
+were chosen on the same data they are scored on; the placement-congestion
+estimate is a much weaker signal than detour (AUC 0.62).
+
+On the Mac (emulated, CPU shared with other containers) five runs were
+logged in `logs/ibex_sky130hd.jsonl`; their timings are not comparable.
 
 gcd is too small to be useful (routing is about a third of a 47-second run).
 
@@ -156,24 +179,19 @@ What this does and does not show:
 
 ## Next steps
 
-1. Rerun the cluster batch (`scripts/ice_step2.sh`, 96 runs, 30-minute stage
-   limit) and read `python3 -m flowtune.analyze logs/ibex_ice_*.jsonl`.
-   Go/no-go: do pre-route metrics (detour, congestion, slack) predict
-   detailed-routing time, failure and final cost across ~100 runs?
-2. Reconsider the objective. With the default already near the best cost, the
-   useful claim may be "same PPA for much less compute" (abort doomed runs)
-   more than "better PPA". Tighter clock targets or a second design would
-   show whether there is PPA headroom at all.
-3. Pin the image to a digest instead of `latest`.
-4. ORFS is deterministic for fixed inputs, so run-to-run noise has to be
+1. Measure whether the safe region moves between designs: about 100 runs
+   each on riscv32i, aes and jpeg (sky130hd) and on Ibex at a tighter clock.
+   If the same two static rules work everywhere, adaptivity has little to
+   offer here and the project should say so.
+2. Add the two obvious opponents to the real-flow comparison: the transfer
+   baseline (static prior + local search) and a detour-threshold abort rule.
+3. Fit the surrogate to the 101-run log so pre-training is grounded.
+4. Pin the image to a digest instead of `latest`.
+5. ORFS is deterministic for fixed inputs, so run-to-run noise has to be
    created deliberately to measure variance.
-5. Fit the surrogate to the log, pre-train there, fine-tune on the real flow;
-   also try offline RL on the log.
-6. Evaluate on held-out designs (riscv32i, aes, jpeg on sky130hd; picorv32
-   and ibex on nangate45), 5 seeds, median and IQR, total CPU-hours including
-   training, against tuned TPE, successive halving and the transfer baseline.
+6. Evaluate with 5 seeds, median and IQR, total CPU-hours including training.
 7. ICE is an instructional cluster; ask the course staff or PACE before
-   scaling past a course-project-sized batch.
+   scaling past course-project-sized batches.
 
 ## Layout
 

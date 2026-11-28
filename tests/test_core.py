@@ -151,3 +151,16 @@ def test_prior_local_search_uses_given_config_first():
     s = Session(SurrogateBackend(), 60.0, seed=2)
     prior_local_search(s, np.random.default_rng(0), flat=dict(D))
     assert s.exhausted and s.n_runs >= 2
+
+
+def test_auc_and_abort_analysis():
+    from flowtune.analyze import abort_analysis, auc
+    from flowtune.collect import one_run
+    assert auc([1, 2, 3, 4], [0, 0, 1, 1]) == 1.0 and auc([1, 2], [1, 1]) != auc([1, 2], [1, 1])
+    b = SurrogateBackend()
+    ref = b.open(1)
+    rng = np.random.default_rng(1)
+    runs = [one_run(b, ref, rng) for _ in range(60)]
+    out = abort_analysis(ref, runs, "detour")
+    assert out["n"] > 30 and len(out["threshold_rules"]) == 5
+    assert out["spearman_vs_route_minutes"] > 0.3

@@ -1,0 +1,248 @@
+{
+ "runs": 101,
+ "completed": 34,
+ "failed_at": {
+  "route": 67
+ },
+ "stage_minutes": {
+  "synth": 1.172,
+  "floorplan": 0.661,
+  "place": 0.663,
+  "cts": 0.761,
+  "grt": 1.528,
+  "route": 25.548,
+  "finish": 0.631
+ },
+ "stage_share": {
+  "synth": 0.038,
+  "floorplan": 0.021,
+  "place": 0.021,
+  "cts": 0.025,
+  "grt": 0.049,
+  "route": 0.825,
+  "finish": 0.02
+ },
+ "stage_cv": {
+  "synth": 0.221,
+  "floorplan": 0.233,
+  "place": 0.229,
+  "cts": 0.478,
+  "grt": 0.817,
+  "route": 0.289,
+  "finish": 0.179
+ },
+ "full_run_minutes": {
+  "mean": 21.57,
+  "min": 12.94,
+  "max": 52.4
+ },
+ "cost": {
+  "n": 34,
+  "best": 1.1458,
+  "median": 1.5156,
+  "worst": 2.6631
+ },
+ "proxy_vs_final_spearman": {
+  "synth": null,
+  "floorplan": 0.613,
+  "place": 0.874,
+  "cts": 0.87,
+  "grt": 0.925,
+  "route": 0.925
+ },
+ "share_of_cost_before_route": 0.155,
+ "abort_on_detour": {
+  "signal": "detour",
+  "n": 101,
+  "failed": 67,
+  "auc_predicts_failure": 0.975,
+  "spearman_vs_route_minutes": 0.741,
+  "compute_total_min": 3085.0,
+  "compute_on_failed_runs_min": 2351.7,
+  "threshold_rules": [
+   {
+    "threshold": 1.491,
+    "aborted": 50,
+    "aborted_that_would_fail": 50,
+    "minutes_saved": 1500.0,
+    "saved_share": 0.486,
+    "better_than_default_lost": 0,
+    "best_run_kept": true
+   },
+   {
+    "threshold": 1.597,
+    "aborted": 40,
+    "aborted_that_would_fail": 40,
+    "minutes_saved": 1200.0,
+    "saved_share": 0.389,
+    "better_than_default_lost": 0,
+    "best_run_kept": true
+   },
+   {
+    "threshold": 1.665,
+    "aborted": 30,
+    "aborted_that_would_fail": 30,
+    "minutes_saved": 900.0,
+    "saved_share": 0.292,
+    "better_than_default_lost": 0,
+    "best_run_kept": true
+   },
+   {
+    "threshold": 1.782,
+    "aborted": 20,
+    "aborted_that_would_fail": 20,
+    "minutes_saved": 600.0,
+    "saved_share": 0.194,
+    "better_than_default_lost": 0,
+    "best_run_kept": true
+   },
+   {
+    "threshold": 1.821,
+    "aborted": 10,
+    "aborted_that_would_fail": 10,
+    "minutes_saved": 300.0,
+    "saved_share": 0.097,
+    "better_than_default_lost": 0,
+    "best_run_kept": true
+   }
+  ]
+ },
+ "abort_on_congestion": {
+  "signal": "congestion",
+  "n": 52,
+  "failed": 18,
+  "auc_predicts_failure": 0.616,
+  "spearman_vs_route_minutes": 0.125,
+  "compute_total_min": 1378.9,
+  "compute_on_failed_runs_min": 645.6,
+  "threshold_rules": [
+   {
+    "threshold": 1.237,
+    "aborted": 23,
+    "aborted_that_would_fail": 9,
+    "minutes_saved": 524.4,
+    "saved_share": 0.38,
+    "better_than_default_lost": 8,
+    "best_run_kept": false
+   },
+   {
+    "threshold": 1.242,
+    "aborted": 20,
+    "aborted_that_would_fail": 8,
+    "minutes_saved": 469.4,
+    "saved_share": 0.34,
+    "better_than_default_lost": 7,
+    "best_run_kept": false
+   },
+   {
+    "threshold": 1.306,
+    "aborted": 16,
+    "aborted_that_would_fail": 7,
+    "minutes_saved": 394.8,
+    "saved_share": 0.286,
+    "better_than_default_lost": 6,
+    "best_run_kept": true
+   },
+   {
+    "threshold": 1.373,
+    "aborted": 11,
+    "aborted_that_would_fail": 5,
+    "minutes_saved": 285.5,
+    "saved_share": 0.207,
+    "better_than_default_lost": 5,
+    "best_run_kept": true
+   },
+   {
+    "threshold": 1.409,
+    "aborted": 6,
+    "aborted_that_would_fail": 3,
+    "minutes_saved": 169.5,
+    "saved_share": 0.123,
+    "better_than_default_lost": 2,
+    "best_run_kept": true
+   }
+  ]
+ },
+ "best_runs": [
+  {
+   "cost": 1.1458,
+   "minutes": 20.3,
+   "knobs": {
+    "ABC_AREA": 0,
+    "CORE_UTILIZATION": 50,
+    "CORE_ASPECT_RATIO": 1.5,
+    "PLACE_DENSITY_LB_ADDON": 0.35,
+    "GPL_TIMING_DRIVEN": 1,
+    "GPL_ROUTABILITY_DRIVEN": 1,
+    "CTS_BUF_DISTANCE": 140,
+    "CTS_CLUSTER_SIZE": 20,
+    "CTS_CLUSTER_DIAMETER": 200
+   }
+  },
+  {
+   "cost": 1.2037,
+   "minutes": 18.7,
+   "knobs": {
+    "ABC_AREA": 1,
+    "CORE_UTILIZATION": 45,
+    "CORE_ASPECT_RATIO": 1.0,
+    "PLACE_DENSITY_LB_ADDON": 0.35,
+    "GPL_TIMING_DRIVEN": 1,
+    "GPL_ROUTABILITY_DRIVEN": 1,
+    "CTS_BUF_DISTANCE": 140,
+    "CTS_CLUSTER_SIZE": 40,
+    "CTS_CLUSTER_DIAMETER": 100
+   }
+  },
+  {
+   "cost": 1.2225,
+   "minutes": 17.9,
+   "knobs": {
+    "ABC_AREA": 0,
+    "CORE_UTILIZATION": 50,
+    "CORE_ASPECT_RATIO": 1.0,
+    "PLACE_DENSITY_LB_ADDON": 0.45,
+    "GPL_TIMING_DRIVEN": 1,
+    "GPL_ROUTABILITY_DRIVEN": 1,
+    "CTS_BUF_DISTANCE": 60,
+    "CTS_CLUSTER_SIZE": 20,
+    "CTS_CLUSTER_DIAMETER": 200
+   }
+  },
+  {
+   "cost": 1.2452,
+   "minutes": 27.0,
+   "knobs": {
+    "ABC_AREA": 1,
+    "CORE_UTILIZATION": 55,
+    "CORE_ASPECT_RATIO": 1.5,
+    "PLACE_DENSITY_LB_ADDON": 0.25,
+    "GPL_TIMING_DRIVEN": 1,
+    "GPL_ROUTABILITY_DRIVEN": 1,
+    "CTS_BUF_DISTANCE": 60,
+    "CTS_CLUSTER_SIZE": 10,
+    "CTS_CLUSTER_DIAMETER": 200
+   }
+  },
+  {
+   "cost": 1.2651,
+   "minutes": 16.6,
+   "knobs": {
+    "ABC_AREA": 0,
+    "CORE_UTILIZATION": 45,
+    "CORE_ASPECT_RATIO": 1.0,
+    "PLACE_DENSITY_LB_ADDON": 0.25,
+    "GPL_TIMING_DRIVEN": 1,
+    "GPL_ROUTABILITY_DRIVEN": 1,
+    "CTS_BUF_DISTANCE": 60,
+    "CTS_CLUSTER_SIZE": 20,
+    "CTS_CLUSTER_DIAMETER": 100
+   }
+  }
+ ],
+ "default_cost": 1.3392,
+ "runs_better_than_default": 9
+}
+
+Routing+finish share of compute: 84%  (supports premise 1 at >=50%)
+Best pre-route proxy rank correlation with final cost: 0.93  (supports premise 2 at >=0.5)
