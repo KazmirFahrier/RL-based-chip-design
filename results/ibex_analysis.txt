@@ -1,0 +1,49 @@
+{
+ "runs": 5,
+ "completed": 1,
+ "failed_at": {
+  "route": 4
+ },
+ "stage_minutes": {
+  "synth": 2.777,
+  "floorplan": 2.333,
+  "place": 2.39,
+  "cts": 3.04,
+  "grt": 12.059,
+  "route": 107.153,
+  "finish": 2.127
+ },
+ "stage_share": {
+  "synth": 0.021,
+  "floorplan": 0.018,
+  "place": 0.018,
+  "cts": 0.023,
+  "grt": 0.091,
+  "route": 0.813,
+  "finish": 0.016
+ },
+ "stage_cv": {
+  "synth": 0.182,
+  "floorplan": 0.192,
+  "place": 0.303,
+  "cts": 0.367,
+  "grt": 0.606,
+  "route": 0.34,
+  "finish": null
+ },
+ "full_run_minutes": {
+  "mean": 104.58,
+  "min": 104.58,
+  "max": 104.58
+ },
+ "cost": {
+  "n": 1,
+  "best": 2.397,
+  "median": 2.397,
+  "worst": 2.397
+ },
+ "proxy_vs_final_spearman": {},
+ "share_of_cost_before_route": 0.171
+}
+
+Routing+finish share of compute: 83%  (supports premise 1 at >=50%)

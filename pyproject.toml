@@ -1,0 +1,17 @@
+[project]
+name = "flowtune"
+version = "0.1.0"
+description = "Cost-aware, stage-wise RL tuning of an RTL-to-GDS flow"
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest", "matplotlib"]
+baselines = ["optuna"]
+gym = ["gymnasium"]
+
+[tool.setuptools.packages.find]
+include = ["flowtune*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

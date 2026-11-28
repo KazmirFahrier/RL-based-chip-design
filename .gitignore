@@ -1,0 +1,15 @@
+# OpenROAD-flow-scripts outputs (gigabytes; reproducible)
+orfs_work/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# machine-specific job output
+logs/slurm-*.out
+logs/*.pid
+logs/*.out
+logs/ibex_collect.log
+
+.DS_Store

@@ -1,0 +1,28 @@
+{
+ "random": {},
+ "threshold_abort": {
+  "congestion_limit": 1.2
+ },
+ "successive_halving": {
+  "n": 4,
+  "eta": 2
+ },
+ "tpe": {
+  "gamma": 0.15,
+  "prune": true,
+  "n_startup": 4
+ },
+ "prior_local_search": {
+  "flat": {
+   "ABC_AREA": 0,
+   "CORE_UTILIZATION": 55,
+   "CORE_ASPECT_RATIO": 1.5,
+   "PLACE_DENSITY_LB_ADDON": 0.15,
+   "GPL_TIMING_DRIVEN": 1,
+   "GPL_ROUTABILITY_DRIVEN": 0,
+   "CTS_BUF_DISTANCE": 100,
+   "CTS_CLUSTER_SIZE": 20,
+   "CTS_CLUSTER_DIAMETER": 100
+  }
+ }
+}
