@@ -14,5 +14,11 @@ WORK="${ORFS_WORK:-$HERE/orfs_work}"
 SIF="${ORFS_SIF:-$HOME/scratch/orfs.sif}"
 mkdir -p "$WORK"
 exec apptainer exec --cleanenv --writable-tmpfs --bind "$WORK":/work \
+  --env "ORFS_CLK_PERIOD=${ORFS_CLK_PERIOD:-}" --env "ORFS_SDC_SRC=${ORFS_SDC_SRC:-}" \
   --pwd /OpenROAD-flow-scripts/flow "$SIF" \
-  bash -c 'source ../env.sh >/dev/null 2>&1; make WORK_HOME=/work "$@"' _ "$@"
+  bash -c 'source ../env.sh >/dev/null 2>&1
+    if [ -n "$ORFS_CLK_PERIOD" ]; then   # force the clock period through a copy of the SDC
+      sed "s/^set clk_period .*/set clk_period $ORFS_CLK_PERIOD/" "$ORFS_SDC_SRC" > /work/clk_override.sdc
+      set -- "SDC_FILE=/work/clk_override.sdc" "$@"
+    fi
+    make WORK_HOME=/work "$@"' _ "$@"

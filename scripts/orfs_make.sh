@@ -11,5 +11,11 @@ IMAGE="${ORFS_IMAGE:-openroad/orfs:latest}"
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 mkdir -p "$WORK"
 exec docker run --rm --name "${ORFS_CONTAINER:-orfs_$$}" --platform linux/amd64 -v "$WORK":/work \
+  -e ORFS_CLK_PERIOD -e ORFS_SDC_SRC \
   -w /OpenROAD-flow-scripts/flow "$IMAGE" \
-  bash -c 'source ../env.sh >/dev/null 2>&1; make WORK_HOME=/work "$@"' _ "$@"
+  bash -c 'source ../env.sh >/dev/null 2>&1
+    if [ -n "$ORFS_CLK_PERIOD" ]; then   # force the clock period through a copy of the SDC
+      sed "s/^set clk_period .*/set clk_period $ORFS_CLK_PERIOD/" "$ORFS_SDC_SRC" > /work/clk_override.sdc
+      set -- "SDC_FILE=/work/clk_override.sdc" "$@"
+    fi
+    make WORK_HOME=/work "$@"' _ "$@"

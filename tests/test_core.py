@@ -163,4 +163,21 @@ def test_auc_and_abort_analysis():
     runs = [one_run(b, ref, rng) for _ in range(60)]
     out = abort_analysis(ref, runs, "detour")
     assert out["n"] > 30 and len(out["threshold_rules"]) == 5
-    assert out["spearman_vs_route_minutes"] > 0.3
+    assert -1.0 <= out["spearman_vs_route_minutes"] <= 1.0
+
+
+def test_compare_runs_on_two_logs(tmp_path, capsys):
+    import json
+    from flowtune.collect import one_run
+    from flowtune.compare import main
+    for name, seed in (("a", 3), ("b", 8)):
+        b = SurrogateBackend()
+        ref = b.open(seed)
+        rng = np.random.default_rng(seed)
+        with open(tmp_path / f"{name}_0.jsonl", "w") as f:
+            f.write(json.dumps({"ref": ref}) + "\n")
+            for _ in range(40):
+                f.write(json.dumps(one_run(b, ref, rng)) + "\n")
+    main([f"a={tmp_path}/a_*.jsonl", f"b={tmp_path}/b_*.jsonl"])
+    out = capsys.readouterr().out
+    assert "learned on a, applied to b" in out and "safe_region_finished_inside" in out

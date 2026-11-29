@@ -8,7 +8,7 @@ set next, when to roll back and when to abort reach better post-route PPA
 than early-stopping hyperparameter search and than transfer of a good static
 configuration?
 
-## Status (2026-11-27)
+## Status (2026-11-28)
 
 | Piece | State |
 |---|---|
@@ -47,7 +47,7 @@ the image's `flow/scripts/variables.yaml`.
 Python 3.10+ and numpy. matplotlib and pytest are optional.
 
 ```bash
-python3 -m pytest -q                                   # 14 tests
+python3 -m pytest -q                                   # 16 tests
 python3 -m flowtune.train --iters 400                  # about a minute
 python3 -m flowtune.tune_baselines                     # equal tuning for baselines
 python3 -m flowtune.evaluate --seeds 50 --policy results/ppo.npz \
@@ -123,9 +123,9 @@ fixed before the flow starts:
 | Setting | Finished |
 |---|---|
 | Routability-driven placement off | 0 of 49 |
-| Routability-driven placement on | 33 of 51 |
+| Routability-driven placement on | 34 of 52 |
 | on, utilization 40 / 45 / 50 | 32 of 36 |
-| on, utilization 55 / 60 | 1 of 15 |
+| on, utilization 55 / 60 | 2 of 16 |
 
 - With routability on, detour still predicts failure (AUC 0.91; a threshold
   of 1.36 aborts 21 runs, 16 of them doomed, and saves 45% of compute without
@@ -148,6 +148,26 @@ On the Mac (emulated, CPU shared with other containers) five runs were
 logged in `logs/ibex_sky130hd.jsonl`; their timings are not comparable.
 
 gcd is too small to be useful (routing is about a third of a 47-second run).
+
+### Cross-design experiment (prepared, not yet run)
+
+Does the safe region move between designs? Four batches of 96 runs each:
+riscv32i, aes and jpeg at their own clocks, and Ibex with the clock forced
+from 8.0 to 7.0 ns. The utilization knob is applied relative to each
+design's own default (knob 50 = the design's default), and each stage is
+limited to twice the default flow's total time.
+
+```bash
+cd ~/rl-chip && bash scripts/ice_step3.sh          # on the cluster; or name a subset: aes jpeg
+python3 -m flowtune.compare ibex='logs/ibex_ice_*.jsonl' riscv32i='logs/ice_riscv32i_*.jsonl' \
+    aes='logs/ice_aes_*.jsonl' jpeg='logs/ice_jpeg_*.jsonl' ibex7='logs/ice_ibex7_*.jsonl'
+```
+
+`compare` prints, per design, the finish rate by routability setting and
+utilization offset and how well detour predicts failure; then for every pair
+it applies the source design's static safe region and its detour threshold to
+the target design. The clock override and relative utilization were checked
+on gcd with the real flow; the batch scripts themselves have not run yet.
 
 ## Plumbing check on the surrogate
 
@@ -207,7 +227,8 @@ flowtune/
   train.py           train on the surrogate
   evaluate.py        equal-budget comparison, CSV + plot
   collect.py         log runs to JSONL (surrogate or real flow)
-  analyze.py         cost structure and early-metric predictiveness
+  analyze.py         cost structure, early-metric predictiveness, abort-rule savings
+  compare.py         do rules learned on one design transfer to another?
   backends/
     surrogate.py     synthetic flow for development
     orfs.py          OpenROAD-flow-scripts backend

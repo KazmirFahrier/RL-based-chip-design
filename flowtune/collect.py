@@ -50,7 +50,8 @@ def make_backend(a):
     return ORFSBackend(work_dir=a.work_dir, platform=a.platform, design=a.design,
                        clock_period=a.clock_period, make_cmd=a.make_cmd.split(),
                        reference=ref, design_config=a.design_config, threads=a.threads,
-                       timeout_minutes=a.timeout_minutes)
+                       timeout_minutes=a.timeout_minutes, set_clock=a.set_clock,
+                       util_base=a.util_base)
 
 
 def main():
@@ -69,6 +70,14 @@ def main():
     ap.add_argument("--threads", type=int, default=None, help="NUM_CORES per flow run")
     ap.add_argument("--timeout-minutes", type=float, default=180.0,
                     help="a stage running longer than this is killed and counts as failed")
+    ap.add_argument("--timeout-factor", type=float, default=None,
+                    help="after the reference run, limit each stage to this multiple of the "
+                         "default flow's total minutes (at least 10 minutes)")
+    ap.add_argument("--set-clock", action="store_true",
+                    help="force the design's SDC clock period to --clock-period")
+    ap.add_argument("--util-base", type=int, default=None,
+                    help="the design's own CORE_UTILIZATION; utilization knob values are "
+                         "offsets around it (knob 50 = this value)")
     ap.add_argument("--reference", default=None,
                     help="JSON file caching the default-flow result (created if missing)")
     a = ap.parse_args()
@@ -84,9 +93,13 @@ def main():
         for st in first["stages"]:
             m.update(st["metrics"])
         backend.reference = {"area": m["area"], "power": m["power"], "wns": m["wns"],
-                             "cell_area": m["cell_area"], "clock_period": a.clock_period}
+                             "cell_area": m["cell_area"], "clock_period": a.clock_period,
+                             "default_minutes": first["minutes"]}
         first["cost"] = ppa_cost(m, backend.reference)
     ref = backend.open(a.seed)
+    if a.backend == "orfs" and a.timeout_factor and ref.get("default_minutes"):
+        backend.timeout = 60.0 * max(10.0, a.timeout_factor * ref["default_minutes"])
+        print(f"stage limit: {backend.timeout / 60:.1f} min", flush=True)
     if a.reference and not os.path.exists(a.reference):
         os.makedirs(os.path.dirname(a.reference) or ".", exist_ok=True)
         json.dump(ref, open(a.reference, "w"), indent=1)
@@ -96,7 +109,8 @@ def main():
     with open(a.out, "a") as f:
         if done == 0:
             f.write(json.dumps({"ref": ref, "backend": a.backend, "platform": a.platform,
-                                "design": a.design}) + "\n")
+                                "design": a.design, "util_base": a.util_base,
+                                "set_clock": a.set_clock}) + "\n")
         if first is not None:
             f.write(json.dumps(first) + "\n")
             f.flush()

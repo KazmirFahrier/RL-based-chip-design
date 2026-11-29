@@ -47,7 +47,8 @@ _KEYS = {
 
 class ORFSBackend(FlowBackend):
     def __init__(self, work_dir, platform, design, clock_period, make_cmd=("scripts/orfs_make.sh",),
-                 design_config=None, timeout_minutes=180, reference=None, threads=None):
+                 design_config=None, timeout_minutes=180, reference=None, threads=None,
+                 set_clock=False, util_base=None):
         """
         work_dir       host directory that receives ORFS outputs (WORK_HOME)
         platform       e.g. sky130hd, nangate45, asap7
@@ -57,6 +58,11 @@ class ORFSBackend(FlowBackend):
         make_cmd       command that runs ORFS make with the given arguments;
                        scripts/orfs_make.sh does it inside Docker
         reference      cached result of the default flow; computed (one full run) if None
+        set_clock      force the SDC clock period to `clock_period` (the wrapper
+                       rewrites a copy of the design's constraint.sdc)
+        util_base      the design's own CORE_UTILIZATION. The knob's values are
+                       centred on 50, so the value passed to make is
+                       knob - 50 + util_base; logs keep the nominal knob value.
         """
         self.work_dir = os.path.abspath(work_dir)
         self.platform, self.design = platform, design
@@ -69,6 +75,11 @@ class ORFSBackend(FlowBackend):
         self.threads = threads
         self.last_output = ""
         self.timed_out = False
+        self.util_offset = 0 if util_base is None else int(util_base) - 50
+        self.extra_env = {}
+        if set_clock:
+            self.extra_env = {"ORFS_CLK_PERIOD": str(clock_period),
+                              "ORFS_SDC_SRC": f"designs/{platform}/{design}/constraint.sdc"}
 
     # ----------------------------------------------------------------- setup
     def open(self, seed=None):
@@ -95,10 +106,14 @@ class ORFSBackend(FlowBackend):
         cmd = self.make_cmd + [f"DESIGN_CONFIG={self.design_config}", f"FLOW_VARIANT={variant}"]
         if self.threads:
             cmd.append(f"NUM_CORES={self.threads}")
-        cmd += [f"{k}={v}" for k, v in knobs.items()] + [target]
+        for k, v in knobs.items():
+            if k == "CORE_UTILIZATION":
+                v = v + self.util_offset
+            cmd.append(f"{k}={v}")
+        cmd.append(target)
         t0 = time.time()
         name = "ft_" + uuid.uuid4().hex[:12]
-        env = dict(os.environ, ORFS_WORK=self.work_dir, ORFS_CONTAINER=name)
+        env = dict(os.environ, ORFS_WORK=self.work_dir, ORFS_CONTAINER=name, **self.extra_env)
         # own session, so a timeout can kill make and everything under it
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, env=env, start_new_session=True)
