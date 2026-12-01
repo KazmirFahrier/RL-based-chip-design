@@ -8,7 +8,7 @@ set next, when to roll back and when to abort reach better post-route PPA
 than early-stopping hyperparameter search and than transfer of a good static
 configuration?
 
-## Status (2026-11-30)
+## Status (2026-12-01)
 
 | Piece | State |
 |---|---|
@@ -20,10 +20,12 @@ configuration?
 | Run logger and go/no-go analysis | working |
 | Real-flow data | 101 Ibex runs plus 97 each on riscv32i, aes and jpeg (PACE ICE), analysed below |
 | Simulators fitted to the real runs; leave-one-design-out comparison | done, results below (mixed) |
-| Agent and baselines on the real flow | harness ready; pilot on riscv32i |
+| Agent and baselines on the real flow | **done**: 60 sessions, 4 designs x 5 methods x 3 seeds, results below |
 
-Results so far come from logged real runs and from simulators fitted to them.
-The head-to-head comparison on the real flow itself is the part still open.
+Short answer so far: on the real flow the learned agent did not beat the
+baselines. It was best on one design, close to best on one and near zero on
+two. The most dependable method was the transfer baseline (a configuration
+carried over from the other designs, early abort, local search).
 
 ## The MDP
 
@@ -278,13 +280,62 @@ python3 -m flowtune.lodo --models models/ibex.json models/riscv32i.json models/a
     --iters 600 --agent-seeds 3 --out results/lodo          # about 15 minutes on 2 cores
 ```
 
-### Real-flow check (prepared)
+## Real-flow comparison (2026-11-30/12-01)
 
 `flowtune/realrun.py` runs one budgeted session of one method on the real
-flow, with the settings learned without that design. `scripts/ice_step4.sh`
-submits 5 methods x 3 seeds per design (successive halving, TPE, abort rule,
-prior + abort + local search, and the agent, using a different trained policy
-per seed); `python3 -m flowtune.realsummary 'logs/real_*.jsonl'` tabulates.
+flow, using only settings learned without that design (baseline parameters,
+prior configuration, agent weights). `scripts/ice_step4.sh` submits 5 methods
+x 3 seeds per design; the agent uses a different independently trained policy
+per seed. Budget: 8x the design's default run time in wall-clock minutes
+(riscv32i 41 min, ibex and aes 149 min, jpeg 180 min), 8 threads. 60 sessions,
+no crashes. Tabulate with `python3 -m flowtune.realsummary 'logs/real_*.jsonl'`
+(output in `results/real_flow.txt`).
+
+Improvement of the session's best PPA cost over the default flow, mean of 3
+seeds, per-seed values in brackets:
+
+| Method | riscv32i | ibex | aes | jpeg | mean of 4 |
+|---|---|---|---|---|---|
+| prior + abort + local search (transfer) | **46.2** [43.6, 46.2, 48.9] | 9.2 [9.2, 9.2, 9.2] | 3.0 [0.0, 0.6, 8.4] | 38.6 [34.8, 39.8, 41.2] | **24.3** |
+| successive halving | 18.3 [0.0, 30.2, 24.7] | 8.2 [0.0, 7.4, 17.1] | 3.7 [4.8, 5.4, 0.8] | **46.1** [44.3, 46.7, 47.3] | 19.1 |
+| threshold abort | 34.6 [39.5, 39.6, 24.7] | **10.7** [8.4, 6.8, 17.1] | 2.3 [0.6, 5.4, 0.8] | 24.8 [44.3, 26.7, 3.3] | 18.1 |
+| PPO agent | 2.3 [6.9, 0.0, 0.0] | 2.6 [7.9, 0.0, 0.0] | **7.5** [9.3, 3.9, 9.3] | 43.0 [43.3, 40.0, 45.5] | 13.9 |
+| TPE | 0.0 [0, 0, 0] | 2.8 [8.4, 0, 0] | 0.2 [0.6, 0, 0] | 14.8 [44.3, 0, 0] | 4.5 |
+
+What this shows:
+
+- **The agent does not win.** It is first on aes, second on jpeg, and near
+  zero on riscv32i and ibex. Four of its twelve sessions found nothing better
+  than the default.
+- **Why it fails where it fails.** On riscv32i all three policies chose
+  utilization +5/+10 with routability-driven placement on. The fitted
+  simulator predicts those routes finish in 7.5-9.8 min; on the real flow they
+  hit the 10.3 min stage limit, and the agent did not abort them. Replaying
+  the policies in the simulator reproduces the same choices, so this is
+  simulator error next to the time limit, not a harness bug. On ibex two of
+  three policies abandoned almost every run before routing (22-39 placements,
+  1-2 routes); the third found the safe region and finished 8 runs. This is
+  the same training-run instability the simulator study showed.
+- **Transfer is the most dependable.** It finishes most of what it starts
+  (4-8 of 6-10 runs) and has the best mean, but it is not best everywhere:
+  on jpeg the carried-over low-utilization region is not where the best
+  results are, as the cross-design data predicted.
+- **TPE is last or next to last on every design**: with 5-7 full-length attempts in the
+  budget and most random configurations failing, it rarely gets a second
+  good sample.
+
+How well the simulators predicted this (simulator mean vs real mean, 5
+methods): rank correlation 0.8 on ibex, 0.9 on aes, 0.7 on jpeg, 0.3 on
+riscv32i. The simulators ranked the agent first on three designs; in reality
+it was first on one. They were most wrong where success or failure is decided
+by a run time close to the stage limit.
+
+Caveats: 3 seeds per cell, so differences of a few points are not
+established (compare the per-seed spreads). The stage limit is a wall-clock
+cut-off on a shared cluster, so node load affects which runs "fail"; several
+sessions shared one node. One platform (sky130hd), four designs, one cost
+function. The agent was trained on simulators fitted to about 100 runs per
+design.
 
 ## The hand-written surrogate
 
@@ -295,10 +346,14 @@ numbers say nothing about real designs.
 
 ## Next steps
 
-1. Run the real-flow check (riscv32i first as a pilot, then ibex, aes, jpeg)
-   and compare with the simulator's ranking of methods.
-2. Make the agent reliable: longer training, selection among training runs by
-   their score on the training designs, and more designs to train on.
+1. Fix the simulator where it was wrong: model run time near the stage limit
+   with noise, refit including the 60 real sessions' stage logs, and check
+   that the refitted simulator reproduces the real ranking before training
+   on it again.
+2. Make the agent reliable: start it from the transfer prior instead of from
+   scratch, select among training runs by their score on the training
+   designs, train on more designs. More seeds on the real flow for the two
+   leading baselines.
 3. Pin the image to a digest instead of `latest`.
 4. ORFS is deterministic for fixed inputs, so run-to-run noise has to be
    created deliberately to measure variance.

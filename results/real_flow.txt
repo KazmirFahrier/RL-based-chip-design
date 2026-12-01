@@ -1,0 +1,24 @@
+== aes  (default cost 1.433)
+  ppo                  n=3  improvement mean   7.5%  per seed [9.3, 3.9, 9.3]  best cost 1.300  runs started/finished 5.3/2.7
+  successive_halving   n=3  improvement mean   3.7%  per seed [4.8, 5.4, 0.8]  best cost 1.356  runs started/finished 26.0/2.0
+  prior_abort_local    n=3  improvement mean   3.0%  per seed [0.0, 0.6, 8.4]  best cost 1.313  runs started/finished 8.7/7.7
+  threshold_abort      n=3  improvement mean   2.3%  per seed [0.6, 5.4, 0.8]  best cost 1.356  runs started/finished 8.7/3.0
+  tpe                  n=3  improvement mean   0.2%  per seed [0.6, 0.0, 0.0]  best cost 1.424  runs started/finished 6.3/0.7
+== ibex  (default cost 1.339)
+  threshold_abort      n=3  improvement mean  10.7%  per seed [8.4, 6.8, 17.1]  best cost 1.111  runs started/finished 10.7/3.7
+  prior_abort_local    n=3  improvement mean   9.2%  per seed [9.2, 9.2, 9.2]  best cost 1.215  runs started/finished 8.3/6.3
+  successive_halving   n=3  improvement mean   8.2%  per seed [0.0, 7.4, 17.1]  best cost 1.111  runs started/finished 24.0/2.0
+  tpe                  n=3  improvement mean   2.8%  per seed [8.4, 0.0, 0.0]  best cost 1.227  runs started/finished 6.7/1.0
+  ppo                  n=3  improvement mean   2.6%  per seed [7.9, 0.0, 0.0]  best cost 1.234  runs started/finished 32.3/2.7
+== jpeg  (default cost 1.650)
+  successive_halving   n=3  improvement mean  46.1%  per seed [44.3, 46.7, 47.3]  best cost 0.869  runs started/finished 18.7/3.3
+  ppo                  n=3  improvement mean  43.0%  per seed [43.3, 40.0, 45.5]  best cost 0.899  runs started/finished 15.7/10.0
+  prior_abort_local    n=3  improvement mean  38.6%  per seed [34.8, 39.8, 41.2]  best cost 0.970  runs started/finished 10.0/8.3
+  threshold_abort      n=3  improvement mean  24.8%  per seed [44.3, 26.7, 3.3]  best cost 0.919  runs started/finished 16.7/6.0
+  tpe                  n=3  improvement mean  14.8%  per seed [44.3, 0.0, 0.0]  best cost 0.919  runs started/finished 7.0/2.3
+== riscv32i  (default cost 2.014)
+  prior_abort_local    n=3  improvement mean  46.2%  per seed [43.6, 46.2, 48.9]  best cost 1.030  runs started/finished 6.0/4.0
+  threshold_abort      n=3  improvement mean  34.6%  per seed [39.5, 39.6, 24.7]  best cost 1.217  runs started/finished 12.7/2.3
+  successive_halving   n=3  improvement mean  18.3%  per seed [0.0, 30.2, 24.7]  best cost 1.406  runs started/finished 18.0/1.0
+  ppo                  n=3  improvement mean   2.3%  per seed [6.9, 0.0, 0.0]  best cost 1.874  runs started/finished 4.3/0.3
+  tpe                  n=3  improvement mean   0.0%  per seed [0.0, 0.0, 0.0]  best cost 2.014  runs started/finished 5.3/0.0
