@@ -8,7 +8,7 @@ set next, when to roll back and when to abort reach better post-route PPA
 than early-stopping hyperparameter search and than transfer of a good static
 configuration?
 
-## Status (2026-11-28)
+## Status (2026-11-30)
 
 | Piece | State |
 |---|---|
@@ -18,7 +18,7 @@ configuration?
 | Surrogate backend | working; synthetic, development only |
 | Real flow: OpenROAD-flow-scripts in Docker | **working**: gcd/sky130hd runs end to end through the backend |
 | Run logger and go/no-go analysis | working |
-| Ibex/sky130hd data | 101 runs on PACE ICE, analysed below |
+| Real-flow data | 101 Ibex runs plus 97 each on riscv32i, aes and jpeg (PACE ICE), analysed below |
 | RL agent on the real flow | not started (needs the run log first) |
 
 No research result exists yet. Surrogate numbers are a plumbing check.
@@ -149,25 +149,68 @@ logged in `logs/ibex_sky130hd.jsonl`; their timings are not comparable.
 
 gcd is too small to be useful (routing is about a third of a 47-second run).
 
-### Cross-design experiment (prepared, not yet run)
+### Cross-design experiment (2026-11-29/30)
 
-Does the safe region move between designs? Four batches of 96 runs each:
-riscv32i, aes and jpeg at their own clocks, and Ibex with the clock forced
-from 8.0 to 7.0 ns. The utilization knob is applied relative to each
-design's own default (knob 50 = the design's default), and each stage is
-limited to twice the default flow's total time.
+Does what was learned on Ibex carry over? 97 runs each on riscv32i, aes and
+jpeg at their own clocks (one default plus 96 random-knob runs), on the same
+cluster. The utilization knob is applied relative to each design's own
+default, and each stage is limited to twice that design's default total run
+time. Full output: `results/cross_design.txt`; logs: `logs/ice_<design>_*.jsonl`.
 
 ```bash
 cd ~/rl-chip && bash scripts/ice_step3.sh          # on the cluster; or name a subset: aes jpeg
 python3 -m flowtune.compare ibex='logs/ibex_ice_*.jsonl' riscv32i='logs/ice_riscv32i_*.jsonl' \
-    aes='logs/ice_aes_*.jsonl' jpeg='logs/ice_jpeg_*.jsonl' ibex7='logs/ice_ibex7_*.jsonl'
+    aes='logs/ice_aes_*.jsonl' jpeg='logs/ice_jpeg_*.jsonl'
 ```
 
-`compare` prints, per design, the finish rate by routability setting and
-utilization offset and how well detour predicts failure; then for every pair
-it applies the source design's static safe region and its detour threshold to
-the target design. The clock override and relative utilization were checked
-on gcd with the real flow; the batch scripts themselves have not run yet.
+| Design | Default min | Default cost | Best cost | Finished | Routability off | Routability on | Compute on failed runs |
+|---|---|---|---|---|---|---|---|
+| ibex | 18.7 | 1.339 | 1.146 | 34 of 101 | 0 of 49 | 34 of 52 | 76% |
+| riscv32i | 5.2 | 2.014 | 0.920 | 46 of 97 | 12 of 44 | 34 of 53 | 62% |
+| aes | 18.6 | 1.433 | 1.274 | 37 of 97 | 4 of 44 | 33 of 53 | 73% |
+| jpeg | 22.5 | 1.650 | 0.878 | 61 of 97 | 8 of 44 | 53 of 53 | 59% |
+
+Finished runs with routability on, by utilization relative to the design's default:
+
+| Design | -10 | -5 | default | +5 | +10 |
+|---|---|---|---|---|---|
+| ibex | 16/16 | 10/12 | 6/8 | 1/8 | 1/8 |
+| riscv32i | 7/8 | 4/10 | 12/15 | 4/8 | 7/12 |
+| aes | 8/8 | 7/10 | 10/15 | 4/8 | 4/12 |
+| jpeg | 8/8 | 10/10 | 15/15 | 8/8 | 12/12 |
+
+What transfers from Ibex and what does not:
+
+- **"Keep routability-driven placement on" transfers.** Off finishes 0 to 27%
+  of runs on every design.
+- **The utilization limit does not.** Ibex collapses above its default; jpeg
+  finishes every run at every utilization, and its five best runs are all at
+  +10. Restricting jpeg to the Ibex safe region gives a best cost of 0.963
+  against 0.878 without the restriction (about 10% worse). On riscv32i the
+  gap is 0.950 against 0.920.
+- **The detour abort threshold does not transfer as a fixed number.** The
+  largest detour among Ibex's finished runs is 1.40. Applied elsewhere it
+  aborts 43 riscv32i runs (40 doomed) and 25 jpeg runs (all doomed), but all
+  97 aes runs, including the 37 that finished: detour in the aes default run
+  is already 1.94.
+- **Within a design, detour still ranks failures well** (AUC 0.89 to 0.98).
+  The signal is informative everywhere; its scale is design-specific.
+
+Reading: static rules copied from one design are brittle, and the early
+signal needs per-design calibration. That is the opening for a policy that
+carries prior knowledge and recalibrates within a design's budget. The
+opponents are successive halving and TPE (adaptive, no prior) and the
+transfer baseline with a design-normalised threshold.
+
+Caveats: cells hold 7 to 16 runs; riscv32i's stage limit is only 10 minutes,
+so some of its failures are plain timeouts; one sample per configuration;
+"failed" means "not finished within the stage limit".
+
+A fourth batch, Ibex with the clock forced from 8.0 to 7.0 ns, confirmed the
+clock override works (default WNS -1.57 ns against -0.27 ns) but is too slow
+to be useful: the default run takes 109 minutes, and only 22 runs were logged
+(`logs/ice_ibex7_*.jsonl`). A milder target with a capped limit would be the
+way to repeat it.
 
 ## Plumbing check on the surrogate
 
@@ -199,19 +242,19 @@ What this does and does not show:
 
 ## Next steps
 
-1. Measure whether the safe region moves between designs: about 100 runs
-   each on riscv32i, aes and jpeg (sky130hd) and on Ibex at a tighter clock.
-   If the same two static rules work everywhere, adaptivity has little to
-   offer here and the project should say so.
-2. Add the two obvious opponents to the real-flow comparison: the transfer
-   baseline (static prior + local search) and a detour-threshold abort rule.
-3. Fit the surrogate to the 101-run log so pre-training is grounded.
-4. Pin the image to a digest instead of `latest`.
-5. ORFS is deterministic for fixed inputs, so run-to-run noise has to be
+1. Run the comparison the cross-design result calls for, on the real flow and
+   across the four designs: the agent against successive halving, TPE, the
+   transfer baseline and a design-normalised detour-threshold abort rule,
+   under equal compute budgets.
+2. Fit the surrogate to the ~390 logged runs so pre-training is grounded; try
+   offline RL on the log.
+3. Pin the image to a digest instead of `latest`.
+4. ORFS is deterministic for fixed inputs, so run-to-run noise has to be
    created deliberately to measure variance.
-6. Evaluate with 5 seeds, median and IQR, total CPU-hours including training.
-7. ICE is an instructional cluster; ask the course staff or PACE before
-   scaling past course-project-sized batches.
+5. Evaluate with 5 seeds, median and IQR, total CPU-hours including training.
+6. ICE is an instructional cluster; ask the course staff or PACE before
+   scaling further. A faculty-sponsored research allocation is the proper
+   home for the evaluation runs.
 
 ## Layout
 

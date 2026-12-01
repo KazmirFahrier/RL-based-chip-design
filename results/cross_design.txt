@@ -1,0 +1,320 @@
+== ibex
+{
+ "runs": 101,
+ "finished": 34,
+ "default_cost": 1.339,
+ "default_minutes": null,
+ "best_cost": 1.146,
+ "better_than_default": 8,
+ "finished_routability_off": "0/49",
+ "finished_routability_on": "34/52",
+ "finished_by_util_offset_routability_on": {
+  "-10": "16/16",
+  "-5": "10/12",
+  "0": "6/8",
+  "5": "1/8",
+  "10": "1/8"
+ },
+ "detour_auc_all": 0.975,
+ "detour_auc_routability_on": 0.913
+}
+== riscv32i
+{
+ "runs": 97,
+ "finished": 46,
+ "default_cost": 2.014,
+ "default_minutes": 5.173358941078186,
+ "best_cost": 0.92,
+ "better_than_default": 33,
+ "finished_routability_off": "12/44",
+ "finished_routability_on": "34/53",
+ "finished_by_util_offset_routability_on": {
+  "-10": "7/8",
+  "-5": "4/10",
+  "0": "12/15",
+  "5": "4/8",
+  "10": "7/12"
+ },
+ "detour_auc_all": 0.931,
+ "detour_auc_routability_on": 0.92
+}
+== aes
+{
+ "runs": 97,
+ "finished": 37,
+ "default_cost": 1.433,
+ "default_minutes": 18.641110595067342,
+ "best_cost": 1.274,
+ "better_than_default": 6,
+ "finished_routability_off": "4/44",
+ "finished_routability_on": "33/53",
+ "finished_by_util_offset_routability_on": {
+  "-10": "8/8",
+  "-5": "7/10",
+  "0": "10/15",
+  "5": "4/8",
+  "10": "4/12"
+ },
+ "detour_auc_all": 0.894,
+ "detour_auc_routability_on": 0.77
+}
+== jpeg
+{
+ "runs": 97,
+ "finished": 61,
+ "default_cost": 1.65,
+ "default_minutes": 22.49041039943695,
+ "best_cost": 0.878,
+ "better_than_default": 26,
+ "finished_routability_off": "8/44",
+ "finished_routability_on": "53/53",
+ "finished_by_util_offset_routability_on": {
+  "-10": "8/8",
+  "-5": "10/10",
+  "0": "15/15",
+  "5": "8/8",
+  "10": "12/12"
+ },
+ "detour_auc_all": 0.94,
+ "detour_auc_routability_on": null
+}
+== ibex7
+{
+ "runs": 22,
+ "finished": 12,
+ "default_cost": 3.24,
+ "default_minutes": 108.84443455934525,
+ "best_cost": 2.555,
+ "better_than_default": 5,
+ "finished_routability_off": "1/9",
+ "finished_routability_on": "11/13",
+ "finished_by_util_offset_routability_on": {
+  "-10": "1/1",
+  "-5": "4/4",
+  "0": "5/6",
+  "5": "1/1",
+  "10": "0/1"
+ },
+ "detour_auc_all": 0.975,
+ "detour_auc_routability_on": 1.0
+}
+== learned on ibex, applied to riscv32i
+{
+ "safe_region_finished_inside": "23/33",
+ "safe_region_finished_outside": "23/64",
+ "threshold": 1.399,
+ "aborted": 43,
+ "aborted_that_would_fail": 40,
+ "compute_saved_share": 0.467,
+ "better_than_default_lost": 1,
+ "failures_not_caught": 11
+}
+== learned on ibex, applied to aes
+{
+ "safe_region_finished_inside": "25/33",
+ "safe_region_finished_outside": "12/64",
+ "threshold": 1.399,
+ "aborted": 97,
+ "aborted_that_would_fail": 60,
+ "compute_saved_share": 0.921,
+ "better_than_default_lost": 6,
+ "failures_not_caught": 0
+}
+== learned on ibex, applied to jpeg
+{
+ "safe_region_finished_inside": "33/33",
+ "safe_region_finished_outside": "28/64",
+ "threshold": 1.399,
+ "aborted": 25,
+ "aborted_that_would_fail": 25,
+ "compute_saved_share": 0.377,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 11
+}
+== learned on ibex, applied to ibex7
+{
+ "safe_region_finished_inside": "10/11",
+ "safe_region_finished_outside": "2/11",
+ "threshold": 1.399,
+ "aborted": 11,
+ "aborted_that_would_fail": 10,
+ "compute_saved_share": 0.771,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 0
+}
+== learned on riscv32i, applied to ibex
+{
+ "safe_region_finished_inside": "22/24",
+ "safe_region_finished_outside": "12/77",
+ "threshold": 1.503,
+ "aborted": 50,
+ "aborted_that_would_fail": 50,
+ "compute_saved_share": 0.486,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 17
+}
+== learned on riscv32i, applied to aes
+{
+ "safe_region_finished_inside": "18/23",
+ "safe_region_finished_outside": "19/74",
+ "threshold": 1.503,
+ "aborted": 97,
+ "aborted_that_would_fail": 60,
+ "compute_saved_share": 0.921,
+ "better_than_default_lost": 6,
+ "failures_not_caught": 0
+}
+== learned on riscv32i, applied to jpeg
+{
+ "safe_region_finished_inside": "23/23",
+ "safe_region_finished_outside": "38/74",
+ "threshold": 1.503,
+ "aborted": 21,
+ "aborted_that_would_fail": 21,
+ "compute_saved_share": 0.317,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 15
+}
+== learned on riscv32i, applied to ibex7
+{
+ "safe_region_finished_inside": "6/7",
+ "safe_region_finished_outside": "6/15",
+ "threshold": 1.503,
+ "aborted": 10,
+ "aborted_that_would_fail": 9,
+ "compute_saved_share": 0.7,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 1
+}
+== learned on aes, applied to ibex
+{
+ "safe_region_finished_inside": "16/16",
+ "safe_region_finished_outside": "18/85",
+ "threshold": 2.34,
+ "aborted": 0,
+ "aborted_that_would_fail": 0,
+ "compute_saved_share": 0.0,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 67
+}
+== learned on aes, applied to riscv32i
+{
+ "safe_region_finished_inside": "7/8",
+ "safe_region_finished_outside": "39/89",
+ "threshold": 2.34,
+ "aborted": 4,
+ "aborted_that_would_fail": 4,
+ "compute_saved_share": 0.044,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 47
+}
+== learned on aes, applied to jpeg
+{
+ "safe_region_finished_inside": "8/8",
+ "safe_region_finished_outside": "53/89",
+ "threshold": 2.34,
+ "aborted": 4,
+ "aborted_that_would_fail": 4,
+ "compute_saved_share": 0.06,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 32
+}
+== learned on aes, applied to ibex7
+{
+ "safe_region_finished_inside": "1/1",
+ "safe_region_finished_outside": "11/21",
+ "threshold": 2.34,
+ "aborted": 0,
+ "aborted_that_would_fail": 0,
+ "compute_saved_share": 0.0,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 10
+}
+== learned on jpeg, applied to ibex
+{
+ "safe_region_finished_inside": "34/52",
+ "safe_region_finished_outside": "0/49",
+ "threshold": 1.36,
+ "aborted": 69,
+ "aborted_that_would_fail": 64,
+ "compute_saved_share": 0.666,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 3
+}
+== learned on jpeg, applied to riscv32i
+{
+ "safe_region_finished_inside": "34/53",
+ "safe_region_finished_outside": "12/44",
+ "threshold": 1.36,
+ "aborted": 47,
+ "aborted_that_would_fail": 44,
+ "compute_saved_share": 0.511,
+ "better_than_default_lost": 1,
+ "failures_not_caught": 7
+}
+== learned on jpeg, applied to aes
+{
+ "safe_region_finished_inside": "33/53",
+ "safe_region_finished_outside": "4/44",
+ "threshold": 1.36,
+ "aborted": 97,
+ "aborted_that_would_fail": 60,
+ "compute_saved_share": 0.921,
+ "better_than_default_lost": 6,
+ "failures_not_caught": 0
+}
+== learned on jpeg, applied to ibex7
+{
+ "safe_region_finished_inside": "11/13",
+ "safe_region_finished_outside": "1/9",
+ "threshold": 1.36,
+ "aborted": 14,
+ "aborted_that_would_fail": 10,
+ "compute_saved_share": 0.823,
+ "better_than_default_lost": 2,
+ "failures_not_caught": 0
+}
+== learned on ibex7, applied to ibex
+{
+ "safe_region_finished_inside": "16/20",
+ "safe_region_finished_outside": "18/81",
+ "threshold": 1.582,
+ "aborted": 42,
+ "aborted_that_would_fail": 42,
+ "compute_saved_share": 0.408,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 25
+}
+== learned on ibex7, applied to riscv32i
+{
+ "safe_region_finished_inside": "16/25",
+ "safe_region_finished_outside": "30/72",
+ "threshold": 1.582,
+ "aborted": 28,
+ "aborted_that_would_fail": 28,
+ "compute_saved_share": 0.306,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 23
+}
+== learned on ibex7, applied to aes
+{
+ "safe_region_finished_inside": "17/25",
+ "safe_region_finished_outside": "20/72",
+ "threshold": 1.582,
+ "aborted": 95,
+ "aborted_that_would_fail": 60,
+ "compute_saved_share": 0.914,
+ "better_than_default_lost": 6,
+ "failures_not_caught": 0
+}
+== learned on ibex7, applied to jpeg
+{
+ "safe_region_finished_inside": "25/25",
+ "safe_region_finished_outside": "36/72",
+ "threshold": 1.582,
+ "aborted": 15,
+ "aborted_that_would_fail": 15,
+ "compute_saved_share": 0.226,
+ "better_than_default_lost": 0,
+ "failures_not_caught": 21
+}
