@@ -34,11 +34,13 @@ class Run:
 
 
 class Session:
-    def __init__(self, backend, budget_minutes, seed=None):
+    def __init__(self, backend, budget_minutes, seed=None, budget_factor=None):
         self.backend = backend
+        self.ref = backend.open(seed)
+        if budget_factor is not None:
+            budget_minutes = budget_factor * self.ref["default_minutes"]
         self.budget = float(budget_minutes)
         self.remaining = float(budget_minutes)
-        self.ref = backend.open(seed)
         self.ref_cost = ppa_cost({**self.ref, "drc": 0}, self.ref)
         self.best_cost = self.ref_cost
         self.best_knobs = None
@@ -67,6 +69,8 @@ class Session:
         assert run.alive and not self.exhausted
         stage = run.stage
         knobs = {**run.knobs, **cfg}
+        if hasattr(self.backend, "cap_stage_minutes"):
+            self.backend.cap_stage_minutes(self.remaining)   # real flow: do not run past the budget
         state, res = self.backend.run_stage(run.states[-1], stage, knobs)
         if res.minutes > self.remaining:
             self.remaining = 0.0

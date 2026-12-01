@@ -4,7 +4,7 @@ Each takes a Session and a numpy Generator and spends the whole budget.
 """
 import numpy as np
 
-from .costs import proxy_cost
+from .costs import proxy_cost, rel_detour
 from .knobs import KNOBS, STAGE_CONFIGS, STAGES, random_config
 
 
@@ -31,13 +31,19 @@ def random_search(session, rng):
         _finish(session, session.new_run(), _full_random(rng))
 
 
-def threshold_abort(session, rng, congestion_limit=1.0):
-    """Random search plus the rule an engineer would write by hand:
-    do not pay for routing if post-placement congestion looks too high."""
+def _doomed(run, ref, detour_limit):
+    """The hand-written abort rule: after global routing, give up if detour
+    is more than `detour_limit` times the design's default run."""
+    return run.alive and "detour" in run.metrics and rel_detour(run.metrics, ref) > detour_limit
+
+
+def threshold_abort(session, rng, detour_limit=1.15):
+    """Random search plus the rule an engineer would write by hand: do not
+    pay for detailed routing if global-route detour looks too high."""
     while not session.exhausted:
         run, plan = session.new_run(), _full_random(rng)
-        _advance_to(session, run, plan, "cts")
-        if run.alive and run.metrics.get("congestion", 0.0) > congestion_limit:
+        _advance_to(session, run, plan, "route")
+        if _doomed(run, session.ref, detour_limit):
             continue
         _finish(session, run, plan)
 
@@ -120,6 +126,29 @@ def tpe(session, rng, gamma=0.25, n_startup=6, n_candidates=24, prune=True,
             obs.append((flat, score))
 
 
+def prior_abort_local(session, rng, flat=None, detour_limit=1.15):
+    """The strongest non-learning transfer baseline: start from the static
+    configuration that was best on prior designs, hill-climb one knob at a
+    time, and apply the detour abort rule to every candidate."""
+    best = dict(flat) if flat else {k.name: k.default for k in KNOBS}
+    first = True
+    while not session.exhausted:
+        cand = dict(best)
+        if not first:
+            k = KNOBS[int(rng.integers(len(KNOBS)))]
+            cand[k.name] = k.values[int(rng.integers(len(k.values)))]
+            if cand == best:
+                continue
+        plan, run, before = _plan(cand), session.new_run(), session.best_cost
+        _advance_to(session, run, plan, "route")
+        if not first and _doomed(run, session.ref, detour_limit):
+            continue
+        first = False
+        _finish(session, run, plan)
+        if session.best_cost < before:
+            best = cand
+
+
 def prior_local_search(session, rng, flat=None):
     """Transfer baseline: the fairest opponent for a pre-trained agent.
     Start from the single static configuration that was best on prior designs
@@ -144,6 +173,7 @@ def prior_local_search(session, rng, flat=None):
 
 BASELINES = {
     "prior_local_search": prior_local_search,
+    "prior_abort_local": prior_abort_local,
     "random": random_search,
     "threshold_abort": threshold_abort,
     "successive_halving": successive_halving,

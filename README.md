@@ -19,9 +19,11 @@ configuration?
 | Real flow: OpenROAD-flow-scripts in Docker | **working**: gcd/sky130hd runs end to end through the backend |
 | Run logger and go/no-go analysis | working |
 | Real-flow data | 101 Ibex runs plus 97 each on riscv32i, aes and jpeg (PACE ICE), analysed below |
-| RL agent on the real flow | not started (needs the run log first) |
+| Simulators fitted to the real runs; leave-one-design-out comparison | done, results below (mixed) |
+| Agent and baselines on the real flow | harness ready; pilot on riscv32i |
 
-No research result exists yet. Surrogate numbers are a plumbing check.
+Results so far come from logged real runs and from simulators fitted to them.
+The head-to-head comparison on the real flow itself is the part still open.
 
 ## The MDP
 
@@ -47,7 +49,7 @@ the image's `flow/scripts/variables.yaml`.
 Python 3.10+ and numpy. matplotlib and pytest are optional.
 
 ```bash
-python3 -m pytest -q                                   # 16 tests
+python3 -m pytest -q                                   # 18 tests
 python3 -m flowtune.train --iters 400                  # about a minute
 python3 -m flowtune.tune_baselines                     # equal tuning for baselines
 python3 -m flowtune.evaluate --seeds 50 --policy results/ppo.npz \
@@ -212,49 +214,98 @@ to be useful: the default run takes 109 minutes, and only 22 runs were logged
 (`logs/ice_ibex7_*.jsonl`). A milder target with a capped limit would be the
 way to repeat it.
 
-## Plumbing check on the surrogate
+## Leave-one-design-out comparison (simulators fitted to the real runs)
 
-50 held-out synthetic designs, 120 compute-minutes each, improvement over the
-default flow. Baseline hyperparameters were grid-searched on 40 separate
-tuning designs.
+The real logs are used twice. First, `flowtune/fit.py` fits a small simulator
+per design from its ~100 runs (ridge regressions per stage, a logistic model
+for routing failure). Held-out fidelity, 5-fold, predicting from knobs alone:
 
-| Method | Median | IQR |
-|---|---|---|
-| random search | 8.4% | 3.6 – 12.9% |
-| threshold abort | 8.4% | 3.6 – 12.9% |
-| successive halving | 10.2% | 5.3 – 13.1% |
-| TPE | 10.6% | 7.1 – 14.7% |
-| prior static config + local search | 11.2% | 6.5 – 15.6% |
-| PPO (trained on 3,200 other designs) | 15.3% | 14.2 – 19.9% |
+| Design | Failure AUC | Finish rate real / simulated | Route-time rank corr. | Final-cost rank corr. |
+|---|---|---|---|---|
+| ibex | 0.96 | 0.33 / 0.32 | 0.67 | 0.80 |
+| riscv32i | 0.91 | 0.47 / 0.42 | 0.79 | 0.87 |
+| aes | 0.94 | 0.38 / 0.43 | 0.78 | 0.58 |
+| jpeg | 1.00 | 0.63 / 0.59 | 0.93 | 0.97 |
 
-Paired over 200 designs, PPO beats the transfer baseline (prior static config
-+ local search) by 4.4 points on average (95% bootstrap CI 3.9 – 5.0) and
-wins on 87% of designs. Against cold-start TPE the gap is 7.1 points.
+Second, `flowtune/lodo.py` holds out each design in turn. The agent's policy,
+every baseline's hyperparameters and the transfer baselines' static
+configuration are all learned on the other three designs (with randomised
+perturbations). Then every method gets the same budget on the unseen design:
+8 times its default run time. 200 sessions per method; the agent is trained
+three times independently and its score is averaged over those runs.
 
-What this does and does not show:
+Median improvement over the default flow:
 
-1. A good part of PPO's lead over cold-start methods is prior knowledge: the
-   transfer baseline, which is simply handed the best static configuration
-   from earlier designs, closes over a third of the gap to TPE. It is the
-   baseline to beat.
-2. The surrogate is hand-written. None of this is evidence about real designs.
-3. PPO's training sessions are not charged against its budget.
+| Held-out design | Best cold-start (random / halving / TPE / abort rule) | Best transfer baseline | Agent (PPO) | Oracle static start |
+|---|---|---|---|---|
+| ibex | 0.0% | 5.7% | 3.6% | 13.0% |
+| riscv32i | 43.1% | 45.3% | 53.7% | 57.1% |
+| aes | 1.7% | 4.8% | 5.3% | 13.8% |
+| jpeg | 37.7% | 39.4% | 43.5% | 48.9% |
+
+Agent against the strongest baseline on that design, paired over sessions:
+
+| Held-out design | Strongest baseline | Mean difference (95% CI) | Agent wins |
+|---|---|---|---|
+| ibex | prior + abort + local search | -2.8 points (-3.7 to -1.8) | 37% |
+| riscv32i | prior + local search | +7.1 points (+6.0 to +8.1) | 86% |
+| aes | prior + local search | +0.4 points (-0.3 to +1.2) | 57% |
+| jpeg | prior + abort + local search | +3.7 points (+3.1 to +4.3) | 76% |
+
+Reading, with the caveats that matter:
+
+- The agent beats every baseline on two unseen designs, ties on one and loses
+  on one. That is a mixed result, not a win.
+- Prior knowledge is what counts at this budget: cold-start search barely
+  beats the default on ibex and aes, where most random configurations fail.
+- The agent is unstable across training runs on the hard designs. Its median
+  per training run is 10.1%, 0.0%, 0.0% on ibex and 7.9%, 0.0%, 4.9% on aes,
+  against 56%, 53%, 54% on riscv32i. One ibex run beats every baseline; two
+  learn nothing useful. Fixing that (longer training, model selection on the
+  training designs) is the obvious next step.
+- "Oracle static start" is the transfer baseline started from the held-out
+  design's own best static configuration, which no method could know. The gap
+  to it is the headroom left.
+- All of this is on simulators with about 100 runs behind each, independent
+  noise and main effects plus a few interactions. Real flows are deterministic
+  for a fixed configuration; the simulators are not. The real-flow check below
+  is what decides.
+
+```bash
+python3 -m flowtune.fit ibex='logs/ibex_ice_*.jsonl' riscv32i='logs/ice_riscv32i_*.jsonl' \
+    aes='logs/ice_aes_*.jsonl' jpeg='logs/ice_jpeg_*.jsonl' --out models
+python3 -m flowtune.lodo --models models/ibex.json models/riscv32i.json models/aes.json models/jpeg.json \
+    --iters 600 --agent-seeds 3 --out results/lodo          # about 15 minutes on 2 cores
+```
+
+### Real-flow check (prepared)
+
+`flowtune/realrun.py` runs one budgeted session of one method on the real
+flow, with the settings learned without that design. `scripts/ice_step4.sh`
+submits 5 methods x 3 seeds per design (successive halving, TPE, abort rule,
+prior + abort + local search, and the agent, using a different trained policy
+per seed); `python3 -m flowtune.realsummary 'logs/real_*.jsonl'` tabulates.
+
+## The hand-written surrogate
+
+`backends/surrogate.py` is a synthetic flow with no data behind it. It is kept
+for unit tests and quick checks of the code path (`flowtune.train`,
+`flowtune.tune_baselines`, `flowtune.evaluate`; outputs in `results/`). Its
+numbers say nothing about real designs.
 
 ## Next steps
 
-1. Run the comparison the cross-design result calls for, on the real flow and
-   across the four designs: the agent against successive halving, TPE, the
-   transfer baseline and a design-normalised detour-threshold abort rule,
-   under equal compute budgets.
-2. Fit the surrogate to the ~390 logged runs so pre-training is grounded; try
-   offline RL on the log.
+1. Run the real-flow check (riscv32i first as a pilot, then ibex, aes, jpeg)
+   and compare with the simulator's ranking of methods.
+2. Make the agent reliable: longer training, selection among training runs by
+   their score on the training designs, and more designs to train on.
 3. Pin the image to a digest instead of `latest`.
 4. ORFS is deterministic for fixed inputs, so run-to-run noise has to be
    created deliberately to measure variance.
-5. Evaluate with 5 seeds, median and IQR, total CPU-hours including training.
+5. Report total CPU-hours including the logged runs and training.
 6. ICE is an instructional cluster; ask the course staff or PACE before
    scaling further. A faculty-sponsored research allocation is the proper
-   home for the evaluation runs.
+   home for larger evaluation runs.
 
 ## Layout
 
@@ -272,8 +323,13 @@ flowtune/
   collect.py         log runs to JSONL (surrogate or real flow)
   analyze.py         cost structure, early-metric predictiveness, abort-rule savings
   compare.py         do rules learned on one design transfer to another?
+  fit.py             fit a per-design simulator from real run logs
+  lodo.py            leave-one-design-out comparison on the fitted simulators
+  realrun.py         one budgeted session of one method on the real flow
+  realsummary.py     tabulate real-flow sessions
   backends/
     surrogate.py     synthetic flow for development
+    fitted.py        replays a simulator fitted to real runs
     orfs.py          OpenROAD-flow-scripts backend
 scripts/orfs_make.sh   runs ORFS make inside Docker
 scripts/ibex_batch.sh  logs a batch of Ibex runs, then analyses them (Docker)

@@ -181,3 +181,41 @@ def test_compare_runs_on_two_logs(tmp_path, capsys):
     main([f"a={tmp_path}/a_*.jsonl", f"b={tmp_path}/b_*.jsonl"])
     out = capsys.readouterr().out
     assert "learned on a, applied to b" in out and "safe_region_finished_inside" in out
+
+
+def _surrogate_runs(seed, n=70):
+    from flowtune.collect import one_run
+    b = SurrogateBackend()
+    ref = b.open(seed)
+    rng = np.random.default_rng(seed)
+    runs = [one_run(b, ref, rng) for _ in range(n)]
+    default = one_run(b, ref, rng, "default")
+    return ref, runs + [default], default
+
+
+def test_fit_and_fitted_backend_roundtrip():
+    from flowtune.backends.fitted import FittedBackend
+    from flowtune.fit import fit_design
+    ref, runs, default = _surrogate_runs(4)
+    model = fit_design(ref, runs, default)
+    model["name"] = "toy"
+    assert model["ref"]["default_minutes"] > 0 and "route" in model["stages"]
+    s = Session(FittedBackend([model]), 0.0, seed=1, budget_factor=6.0)
+    assert s.budget == pytest.approx(6.0 * model["ref"]["default_minutes"])
+    random_search(s, np.random.default_rng(0))
+    assert s.exhausted and s.n_runs >= 3 and s.improvement >= 0.0
+    env = FlowTuneEnv(FittedBackend([model], randomize=True), budget_factor=4.0)
+    obs, info = env.reset(seed=2)
+    assert obs.shape == (OBS_DIM,) and info["action_mask"].any()
+
+
+def test_abort_baselines_run_on_fitted():
+    from flowtune.backends.fitted import FittedBackend
+    from flowtune.baselines import prior_abort_local
+    from flowtune.fit import fit_design
+    ref, runs, default = _surrogate_runs(5)
+    model = fit_design(ref, runs, default)
+    for fn in (threshold_abort, prior_abort_local, successive_halving):
+        s = Session(FittedBackend([model]), 0.0, seed=3, budget_factor=5.0)
+        fn(s, np.random.default_rng(1))
+        assert s.exhausted

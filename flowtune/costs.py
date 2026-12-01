@@ -16,14 +16,23 @@ def ppa_cost(m, ref, w_area=0.5, w_power=0.5):
             + TIMING_WEIGHT * viol)
 
 
+def rel_detour(m, ref):
+    """Global-route detour relative to the design's default run (1.0 = same).
+    The raw value is design-specific: 1.25 on Ibex, 1.94 on aes."""
+    return m["detour"] / ref.get("detour", 1.0)
+
+
 def proxy_cost(m, ref):
     """Estimate of the final cost from whatever an intermediate stage reports.
-    Used by early-stopping baselines to rank partial runs."""
-    c = m["area"] / ref["area"] if "area" in m else 1.0
+    Used by early-stopping baselines to rank partial runs. Congestion signals
+    are taken relative to the design's default run."""
+    a = m["area"] / ref["area"] if "area" in m else 1.0
+    p = m["power"] / ref["power"] if "power" in m else a
+    c = 0.5 * a + 0.5 * p
     if "wns" in m:
         c += TIMING_WEIGHT * max(0.0, -m["wns"]) / ref["clock_period"]
     if "detour" in m:      # after global routing: the sharper signal
-        c += DETOUR_WEIGHT * max(0.0, m["detour"] - 1.0)
+        c += DETOUR_WEIGHT * max(0.0, rel_detour(m, ref) - 1.0)
     elif "congestion" in m:
-        c += CONGESTION_WEIGHT * max(0.0, m["congestion"] - CONGESTION_SAFE)
+        c += CONGESTION_WEIGHT * max(0.0, m["congestion"] / ref.get("congestion", 1.0) - 1.0)
     return c

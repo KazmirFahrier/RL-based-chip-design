@@ -1,0 +1,42 @@
+{
+ "ibex": {
+  "failure_auc": 0.964,
+  "finish_rate_actual": 0.33,
+  "finish_rate_simulated": 0.323,
+  "route_minutes_spearman": 0.666,
+  "final_cost_spearman": 0.796,
+  "final_cost_mean_actual": 1.839,
+  "final_cost_mean_simulated": 1.843,
+  "n": 100
+ },
+ "riscv32i": {
+  "failure_auc": 0.91,
+  "finish_rate_actual": 0.469,
+  "finish_rate_simulated": 0.424,
+  "route_minutes_spearman": 0.786,
+  "final_cost_spearman": 0.872,
+  "final_cost_mean_actual": 1.685,
+  "final_cost_mean_simulated": 1.677,
+  "n": 96
+ },
+ "aes": {
+  "failure_auc": 0.938,
+  "finish_rate_actual": 0.375,
+  "finish_rate_simulated": 0.426,
+  "route_minutes_spearman": 0.781,
+  "final_cost_spearman": 0.576,
+  "final_cost_mean_actual": 1.596,
+  "final_cost_mean_simulated": 1.613,
+  "n": 96
+ },
+ "jpeg": {
+  "failure_auc": 0.997,
+  "finish_rate_actual": 0.625,
+  "finish_rate_simulated": 0.59,
+  "route_minutes_spearman": 0.926,
+  "final_cost_spearman": 0.967,
+  "final_cost_mean_actual": 2.212,
+  "final_cost_mean_simulated": 2.236,
+  "n": 96
+ }
+}

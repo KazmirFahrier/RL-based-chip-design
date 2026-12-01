@@ -1,16 +1,16 @@
 {
  "random": {},
  "threshold_abort": {
-  "congestion_limit": 1.2
+  "detour_limit": 1.1
  },
  "successive_halving": {
-  "n": 4,
+  "n": 8,
   "eta": 2
  },
  "tpe": {
-  "gamma": 0.15,
+  "gamma": 0.25,
   "prune": true,
-  "n_startup": 4
+  "n_startup": 8
  },
  "prior_local_search": {
   "flat": {

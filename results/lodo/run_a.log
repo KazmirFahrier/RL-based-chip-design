@@ -1,0 +1,2 @@
+ibex {"random": 0.0, "threshold_abort": 0.0, "successive_halving": 0.0, "tpe": 0.0, "prior_local_search": 0.0468, "prior_abort_local": 0.057, "oracle_prior": 0.1297, "ppo": 0.0363} | strongest baseline: prior_abort_local {'mean_diff': -0.0276, 'ci95': [-0.0373, -0.0182], 'wins': 0.37}
+aes {"random": 0.0, "threshold_abort": 0.0, "successive_halving": 0.0174, "tpe": 0.0, "prior_local_search": 0.0481, "prior_abort_local": 0.0481, "oracle_prior": 0.1379, "ppo": 0.0527} | strongest baseline: prior_local_search {'mean_diff': 0.004, 'ci95': [-0.0033, 0.0115], 'wins': 0.565}

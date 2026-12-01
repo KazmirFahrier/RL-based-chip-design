@@ -17,7 +17,7 @@ from .session import Session
 
 GRIDS = {
     "random": [{}],
-    "threshold_abort": [{"congestion_limit": c} for c in (0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2)],
+    "threshold_abort": [{"detour_limit": c} for c in (1.02, 1.05, 1.1, 1.15, 1.2, 1.3, 1.5)],
     "successive_halving": [{"n": n, "eta": e} for n, e in ((4, 2), (8, 2), (6, 3), (9, 3), (16, 4))],
     "tpe": [{"gamma": g, "prune": p, "n_startup": s}
             for g, p, s in product((0.15, 0.25, 0.35), (True, False), (4, 8))],

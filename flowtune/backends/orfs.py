@@ -95,6 +95,10 @@ class ORFSBackend(FlowBackend):
             self.reference["clock_period"] = self.period
         return dict(self.reference)
 
+    def cap_stage_minutes(self, minutes):
+        """Session hook: never let one stage run past the remaining budget."""
+        self._cap = max(0.5, float(minutes)) * 60.0
+
     def default_knobs(self, stage):
         return {}  # no overrides: the design's own config.mk is the default flow
 
@@ -118,7 +122,7 @@ class ORFSBackend(FlowBackend):
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, env=env, start_new_session=True)
         try:
-            out, _ = proc.communicate(timeout=self.timeout)
+            out, _ = proc.communicate(timeout=min(self.timeout, getattr(self, "_cap", self.timeout)))
             code = proc.returncode
             self.last_output = (out or "")[-4000:]
         except subprocess.TimeoutExpired:

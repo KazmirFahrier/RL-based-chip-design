@@ -28,14 +28,17 @@ except ImportError:  # pragma: no cover
 ABORT = MAX_CONFIGS
 ROLLBACK = MAX_CONFIGS + 1
 N_ACTIONS = MAX_CONFIGS + 2
-_FEATS = ("cell_area", "area", "wns", "congestion", "skew", "detour")
+_FEATS = ("cell_area", "area", "wns", "congestion", "skew", "detour", "power")
 OBS_DIM = len(STAGES) + 2 * len(_FEATS) + len(KNOBS) + 4
 
 
 class FlowTuneEnv(_Base):
-    def __init__(self, backend, budget_minutes=120.0, max_rollbacks=2):
+    def __init__(self, backend, budget_minutes=120.0, max_rollbacks=2, budget_factor=None):
+        """budget_factor: if set, the budget is this multiple of the design's
+        default run time (ref["default_minutes"]) instead of budget_minutes."""
         self.backend = backend
         self.budget = budget_minutes
+        self.budget_factor = budget_factor
         self.max_rollbacks = max_rollbacks
         self.session = self.run = None
         if gym is not None:
@@ -44,7 +47,7 @@ class FlowTuneEnv(_Base):
 
     # ------------------------------------------------------------------ API
     def reset(self, seed=None, options=None):
-        self.session = Session(self.backend, self.budget, seed)
+        self.session = Session(self.backend, self.budget, seed, budget_factor=self.budget_factor)
         self._new_run()
         return self._obs(), {"action_mask": self.action_mask()}
 
@@ -95,7 +98,8 @@ class FlowTuneEnv(_Base):
         i += len(STAGES)
         m = r.metrics
         scale = {"cell_area": ref["cell_area"], "area": ref["area"], "wns": ref["clock_period"],
-                 "congestion": 1.0, "skew": ref["clock_period"], "detour": 1.0}
+                 "congestion": ref.get("congestion", 1.0), "skew": ref["clock_period"],
+                 "detour": ref.get("detour", 1.0), "power": ref["power"]}
         for f in _FEATS:
             if f in m:
                 o[i] = m[f] / scale[f]

@@ -41,22 +41,25 @@ class SurrogateBackend(FlowBackend):
         runs = [self._default_run() for _ in range(7)]
         good = [m for m in runs if m is not None] or [self._nominal_ref()]
         ref = {k: float(np.median([m[k] for m in good]))
-               for k in ("area", "power", "wns", "cell_area")}
+               for k in ("area", "power", "wns", "cell_area", "detour", "congestion", "default_minutes")}
         ref["clock_period"] = self.period
         return ref
 
     def _default_run(self):
-        s, m = self.start(), {}
+        s, m, minutes = self.start(), {}, 0.0
         for stage in STAGES:
             s, res = self.run_stage(s, stage, DEFAULTS)
             m.update(res.metrics)
+            minutes += res.minutes
             if not res.ok:
                 return None
+        m["default_minutes"] = minutes
         return m
 
     def _nominal_ref(self):
         a = self.d["cell_area"]
-        return {"area": a / 0.50, "power": a * 1e-7, "wns": 0.0, "cell_area": a}
+        return {"area": a / 0.50, "power": a * 1e-7, "wns": 0.0, "cell_area": a,
+                "detour": 1.0, "congestion": 0.8, "default_minutes": 10.0}
 
     # ------------------------------------------------------------------ runs
     def start(self):
